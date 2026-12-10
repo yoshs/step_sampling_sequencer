@@ -797,6 +797,7 @@ window.addEventListener('pagehide', () => stopTransports());
 const exportButton = document.querySelector('#export-aac');
 const exportWavButton = document.querySelector('#export-wav');
 const exportLoops = document.querySelector('#export-loops');
+const exportScope = document.querySelector('#export-scope');
 const exportProgress = document.querySelector('#export-progress');
 const exportStatus = document.querySelector('#export-status');
 const downloadLink = document.querySelector('#export-download');
@@ -812,10 +813,11 @@ function reportExport(message) {
 
 function resetExportControls() {
   exportButton.disabled = false;
-  exportButton.textContent = 'まとめてAACで書き出す';
+  exportButton.textContent = 'AACで書き出す';
   exportWavButton.disabled = false;
-  exportWavButton.textContent = 'まとめてWAVで書き出す';
+  exportWavButton.textContent = 'WAVで書き出す';
   exportLoops.disabled = false;
+  exportScope.disabled = false;
   exportProgress.hidden = true;
 }
 
@@ -908,22 +910,26 @@ function scheduleExportAudio(job, start, end) {
     }
   };
 
-  eachStep(job.drumBpm, job.drumSwing, (step, time, interval) => {
-    instruments.forEach((instrument, track) => {
-      scheduleHits(job.pattern[track][step], time, interval, hitTime => {
-        strike(instrument, hitTime, job.pitches[step], job.durations[track], job.output, job.tuning, job.squareVolume);
-      }, end);
+  if (job.scope !== 'samples') {
+    eachStep(job.drumBpm, job.drumSwing, (step, time, interval) => {
+      instruments.forEach((instrument, track) => {
+        scheduleHits(job.pattern[track][step], time, interval, hitTime => {
+          strike(instrument, hitTime, job.pitches[step], job.durations[track], job.output, job.tuning, job.squareVolume);
+        }, end);
+      });
     });
-  });
-  eachStep(job.sampleBpm, job.sampleSwing, (step, time, interval) => {
-    job.samples.forEach(({ sample, trim, steps, gain }, track) => {
-      if (!sample) return;
-      const note = track === job.samples.length - 1 ? job.samplePitches[step] : 0;
-      scheduleHits(steps[step], time, interval, hitTime => {
-        playSample(sample, hitTime, note, job.output, trim, gain, end);
-      }, end);
+  }
+  if (job.scope !== 'drums') {
+    eachStep(job.sampleBpm, job.sampleSwing, (step, time, interval) => {
+      job.samples.forEach(({ sample, trim, steps, gain }, track) => {
+        if (!sample) return;
+        const note = track === job.samples.length - 1 ? job.samplePitches[step] : 0;
+        scheduleHits(steps[step], time, interval, hitTime => {
+          playSample(sample, hitTime, note, job.output, trim, gain, end);
+        }, end);
+      });
     });
-  });
+  }
 }
 
 function exportDuration(job) {
@@ -947,11 +953,14 @@ function monitorExport(job, start, end, onEnd) {
 function snapshotExport() {
   const drumBpm = (syncLeader ?? sourceTransport).bpm();
   const sampleBpm = (syncLeader ?? samplerTransport).bpm();
+  const samplerTab = exportPanel.parentElement.id === 'sampler-panel';
+  const scope = exportScope.value === 'tab' ? (samplerTab ? 'samples' : 'drums') : 'mix';
   return {
+    scope,
     drumBpm, sampleBpm,
     drumSwing: (syncLeader ?? sourceTransport).swing(),
     sampleSwing: (syncLeader ?? samplerTransport).swing(),
-    bpm: exportPanel.parentElement.id === 'sampler-panel' ? sampleBpm : drumBpm,
+    bpm: samplerTab ? sampleBpm : drumBpm,
     loops: Number(exportLoops.value),
     pattern: pattern.map(row => [...row]),
     pitches: [...pitches],
@@ -969,7 +978,8 @@ function saveExportFile(blob, job, extension) {
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = URL.createObjectURL(blob);
   downloadLink.href = downloadUrl;
-  downloadLink.download = `sampling-step-sequencer-${job.bpm}bpm-${job.loops}loops.${extension}`;
+  const suffix = job.scope === 'mix' ? '' : `-${job.scope}`;
+  downloadLink.download = `sampling-step-sequencer${suffix}-${job.bpm}bpm-${job.loops}loops.${extension}`;
   downloadLink.textContent = `音声ファイルを保存（.${extension}）`;
   downloadLink.hidden = false;
   reportExport(`${job.loops}ループの書き出しが完了しました。`);
@@ -979,6 +989,7 @@ function lockExportControls() {
   exportButton.disabled = true;
   exportWavButton.disabled = true;
   exportLoops.disabled = true;
+  exportScope.disabled = true;
 }
 
 exportButton.addEventListener('click', async () => {
