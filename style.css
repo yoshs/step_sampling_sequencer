@@ -157,7 +157,7 @@ output { font-family: ui-monospace, monospace; font-weight: 800; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.square-volume {
+.track-volume {
   display: inline-flex;
   flex: 1 0 8rem;
   max-width: 12rem;
@@ -166,7 +166,7 @@ output { font-family: ui-monospace, monospace; font-weight: 800; }
   font-size: .75rem;
   font-weight: 700;
 }
-.square-volume input {
+.track-volume input {
   flex: 1;
   min-width: 0;
   width: 100%;
