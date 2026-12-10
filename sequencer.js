@@ -757,7 +757,9 @@ for (const button of syncButtons) {
     syncLeader = syncLeader ? undefined : transport;
     syncButtons.forEach(control => control.setAttribute('aria-pressed', Boolean(syncLeader)));
     renderTiming();
-    if (syncLeader && transports.some(transport => transport.output)) {
+    if (!syncLeader) {
+      stopTransports(transports.filter(other => other !== transport));
+    } else if (transports.some(other => other.output)) {
       stopTransports();
       startTransports(transports);
     }
