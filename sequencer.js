@@ -1,5 +1,10 @@
 'use strict';
 
+const manualSection = window.parent !== window
+  ? new URLSearchParams(window.location.search).get('manual-view')
+  : null;
+const manualPreview = ['play', 'drums', 'samples', 'export'].includes(manualSection);
+
 const instruments = [
   { name: 'キック', icon: 'kick', pitch: 148, endPitch: 46, decay: .43, level: 1.2 },
   { name: 'スネア', icon: 'snare', filter: 950, decay: .17, level: .65 },
@@ -36,7 +41,7 @@ const status = document.querySelector('#audio-status');
 let drumTempo = Number(tempoInput.value);
 let saved;
 try {
-  saved = JSON.parse(localStorage.getItem(storageKey));
+  if (!manualPreview) saved = JSON.parse(localStorage.getItem(storageKey));
 } catch {
   // Storage may be unavailable in restricted browsing environments.
 }
@@ -58,7 +63,7 @@ if (Number.isInteger(saved?.tempo) &&
 const samplerStorageKey = 'sampling-step-sequencer-samples-v1';
 let savedSampler;
 try {
-  savedSampler = JSON.parse(localStorage.getItem(samplerStorageKey));
+  if (!manualPreview) savedSampler = JSON.parse(localStorage.getItem(samplerStorageKey));
 } catch {
   // Editing works without browser persistence.
 }
@@ -1402,7 +1407,7 @@ function mountSampleControls(slot, persist) {
     stopMicrophone(mic, true);
   };
   renderSample();
-  restoreSample();
+  if (!manualPreview) restoreSample();
 }
 
 samplerTracks.forEach(slot => mountSampleControls(slot, saveSampler));
@@ -1413,3 +1418,41 @@ window.addEventListener('pagehide', cancelMicWhenHidden);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) cancelMicWhenHidden();
 });
+
+
+if (manualPreview) {
+  const instrument = document.querySelector('main');
+  instrument.inert = true;
+  const previewStyle = document.createElement('style');
+  previewStyle.textContent = '[hidden] { display: none !important; }';
+  document.head.append(previewStyle);
+  const sampler = manualSection === 'samples';
+  selectTab(document.querySelector(sampler ? '#sampler-tab' : '#source-tab'));
+  const panel = document.querySelector(sampler ? '#sampler-panel' : '#source-panel');
+  const transportOnly = manualSection === 'play';
+  if (!transportOnly) {
+    instrument.querySelector('header').hidden = true;
+    instrument.querySelector('.sequencer-tabs').hidden = true;
+  }
+  panel.querySelector('.transport').hidden = !transportOnly;
+  panel.querySelector('.track-list').hidden = manualSection === 'export';
+  panel.querySelector('.actions').hidden = manualSection !== 'play';
+  exportPanel.hidden = manualSection !== 'export';
+
+  const tracks = [...panel.querySelectorAll('.track')];
+  const visibleTracks = {
+    play: [0],
+    drums: [3, 5],
+    samples: [3]
+  };
+  tracks.forEach((track, index) => {
+    if (!visibleTracks[manualSection]?.includes(index)) track.hidden = true;
+  });
+
+  const reportHeight = () => {
+    window.parent.postMessage({ sequencerManualHeight: Math.ceil(instrument.getBoundingClientRect().bottom) }, '*');
+  };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(reportHeight).observe(instrument);
+  window.addEventListener('resize', reportHeight);
+  reportHeight();
+}
