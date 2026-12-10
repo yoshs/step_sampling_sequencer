@@ -40,6 +40,10 @@ try {
 } catch {
   // Storage may be unavailable in restricted browsing environments.
 }
+const squareVolumeLevels = [.2, .35, .55, .75, 1];
+let squareVolume = Number.isInteger(saved?.squareVolume) && saved.squareVolume >= 1 &&
+  saved.squareVolume <= squareVolumeLevels.length ? saved.squareVolume : 3;
+
 const pattern = instruments.map((_, track) => Array.from({ length: stepCount }, (_, step) => {
   const value = saved?.pattern?.[track]?.[step];
   return readStep(value ?? initialPattern[track]?.[step]);
@@ -138,6 +142,25 @@ function createTomTuning(instrument, track, icon) {
   });
 
   return group;
+}
+
+function createSquareVolume() {
+  const label = document.createElement('label');
+  label.className = 'square-volume';
+  label.textContent = '音量';
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = 1;
+  slider.max = squareVolumeLevels.length;
+  slider.step = 1;
+  slider.value = squareVolume;
+  slider.setAttribute('aria-label', '矩形波の音量');
+  slider.addEventListener('input', () => {
+    squareVolume = slider.valueAsNumber;
+    save();
+  });
+  label.append(slider);
+  return label;
 }
 
 function createDurationControl(instrument, track) {
@@ -276,6 +299,7 @@ const pads = instruments.map((instrument, track) => {
   const heading = document.createElement('div');
   heading.className = 'track-heading';
   heading.append(name);
+  if (instrument.icon === 'square') heading.append(createSquareVolume());
   heading.append(createDurationControl(instrument, track));
   if (hasStepPitch) {
     const hint = document.createElement('p');
@@ -335,7 +359,7 @@ function clearSteps(buttons, persist) {
 
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ pattern, tempo: drumTempo, pitches, durations, tomTuning: tomTuning.key }));
+    localStorage.setItem(storageKey, JSON.stringify({ pattern, tempo: drumTempo, pitches, durations, squareVolume, tomTuning: tomTuning.key }));
   } catch {
     // Editing and playback still work without persistence.
   }
@@ -428,11 +452,12 @@ function playSample(entry, time, note, output, trim, end) {
   if (end !== undefined) source.stop(end);
 }
 
-function strike(instrument, time, note, duration, output, tuning = tomTuning) {
+function strike(instrument, time, note, duration, output, tuning = tomTuning, volume = squareVolume) {
   const envelope = audio.createGain();
   const end = time + instrument.decay * duration;
   envelope.gain.setValueAtTime(.0001, time);
-  envelope.gain.exponentialRampToValueAtTime(instrument.level, time + .003 * duration);
+  const level = instrument.icon === 'square' ? instrument.level * squareVolumeLevels[volume - 1] : instrument.level;
+  envelope.gain.exponentialRampToValueAtTime(level, time + .003 * duration);
   envelope.gain.exponentialRampToValueAtTime(.0001, end);
   envelope.connect(output);
 
@@ -823,7 +848,7 @@ function scheduleExportAudio(job, start, end) {
   eachStep(job.drumBpm, (step, time, interval) => {
     instruments.forEach((instrument, track) => {
       scheduleHits(job.pattern[track][step], time, interval, hitTime => {
-        strike(instrument, hitTime, job.pitches[step], job.durations[track], job.output, job.tuning);
+        strike(instrument, hitTime, job.pitches[step], job.durations[track], job.output, job.tuning, job.squareVolume);
       }, end);
     });
   });
@@ -867,6 +892,7 @@ function snapshotExport() {
     pitches: [...pitches],
     durations: [...durations],
     tuning: tomTuning,
+    squareVolume,
     samples: samplerTracks.map(({ sample, trim, steps }) => ({ sample, trim, steps: [...steps] })),
     samplePitches: [...samplerPitches]
   };
