@@ -22,6 +22,17 @@
     nav li + li { margin: 0; }
     nav a { display: inline-flex; align-items: center; min-height: 44px; }
     footer { margin-top: 1.5rem; font-size: .875rem; }
+
+    .diagram { margin: .85rem 0; padding: .8rem; background: #f3e7d5; border: 1px solid #b79570; border-radius: .65rem; }
+    .diagram figcaption { margin-bottom: .6rem; font-weight: 700; }
+    .diagram-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .45rem; }
+    .diagram-item { display: grid; align-content: start; gap: .25rem; min-width: 0; padding: .4rem; background: #fffaf0; border-radius: .35rem; }
+    .diagram-key { display: block; width: fit-content; max-width: 100%; padding: .12rem .35rem; border: 1px solid #756c60; border-radius: .25rem; background: #fff; font-weight: 700; line-height: 1.4; }
+    .diagram-item small { font-size: .85rem; line-height: 1.4; }
+    .diagram-row { margin-top: .45rem; }
+    .diagram-steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .2rem; }
+    .diagram-steps span { text-align: center; border: 1px solid #756c60; border-radius: .2rem; background: #fff; }
+    .diagram-steps .active { background: #286c4c; color: #fff; }
   </style>
 </head>
 <body>
@@ -42,6 +53,23 @@
 
       <section id="play">
         <h2>基本操作</h2>
+        <figure class="diagram">
+          <figcaption>画面上部とステップ列</figcaption>
+          <div class="diagram-grid">
+            <div class="diagram-item"><span class="diagram-key">ドラム音源</span><small>6つのドラム・シンセ音の画面を開く</small></div>
+            <div class="diagram-item"><span class="diagram-key">サンプリング</span><small>4つのサンプルトラックの画面を開く</small></div>
+            <div class="diagram-item"><span class="diagram-key">▶ PLAY / ■ STOP</span><small>ループを開始・停止</small></div>
+            <div class="diagram-item"><span class="diagram-key">Sync</span><small>押した側のテンポに両方をそろえる</small></div>
+            <div class="diagram-item"><span class="diagram-key">テンポ ━●━</span><small>30〜208 BPMの範囲で調整</small></div>
+            <div class="diagram-item"><span class="diagram-key">全ステップを消す</span><small>開いているタブの全ステップをオフ</small></div>
+          </div>
+          <div class="diagram-item diagram-row">
+            <div class="diagram-steps" aria-label="ステップ1から8。1と3がオン">
+              <span class="active">1</span><span>2</span><span class="active">3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+            </div>
+            <small>数字のボタンは1回でオン・オフ、素早く2回でラチェット切替。ボタン上の「•••」がラチェットの目印です。</small>
+          </div>
+        </figure>
         <ol>
           <li>「ドラム音源」か「サンプリング」のタブを選びます。どちらも1トラックにつき8ステップです。</li>
           <li>数字のボタンを1回タップすると、そのステップのオン・オフが切り替わります。</li>
@@ -52,6 +80,15 @@
 
       <section id="drums">
         <h2>ドラム音源</h2>
+        <figure class="diagram">
+          <figcaption>ドラムのトラック列</figcaption>
+          <div class="diagram-grid">
+            <div class="diagram-item"><span class="diagram-key">楽器のピクトグラム</span><small>タップして試聴。タムの大小は音程の選択も兼ねる</small></div>
+            <div class="diagram-item"><span class="diagram-key">■　▬　━　━━</span><small>左から音価を1/2、1、2、4倍にする</small></div>
+            <div class="diagram-item"><span class="diagram-key">メガホン ━●━</span><small>矩形波トラックの音量を5段階で調整</small></div>
+            <div class="diagram-item"><span class="diagram-key">音程表示 / ▲ / ▼</span><small>矩形波の各ステップを半音上げる・下げる</small></div>
+          </div>
+        </figure>
         <p>上からキック、スネア、ハイハット、タム、カウベル、矩形波の6トラックです。楽器のピクトグラムをタップすると試聴できます。タムは大小のピクトグラムで音程を選び、その音を試聴できます。</p>
         <ul>
           <li>四角い音価ボタンは、左から通常の1/2、1、2、4倍の長さです。</li>
@@ -61,6 +98,18 @@
 
       <section id="samples">
         <h2>サンプリング</h2>
+        <figure class="diagram">
+          <figcaption>サンプルトラックの操作欄</figcaption>
+          <div class="diagram-grid">
+            <div class="diagram-item"><span class="diagram-key">波形のピクトグラム</span><small>読み込んだ音を試聴</small></div>
+            <div class="diagram-item"><span class="diagram-key">● 録音 / ■ 録音停止</span><small>マイク録音を開始・停止（最長4秒）</small></div>
+            <div class="diagram-item"><span class="diagram-key">音声を読み込む</span><small>端末から音声ファイルを選ぶ</small></div>
+            <div class="diagram-item"><span class="diagram-key">✂ ハサミ</span><small>先頭の無音をスキップする機能をオン・オフ</small></div>
+            <div class="diagram-item"><span class="diagram-key">クリア</span><small>そのトラックのサンプルを外す</small></div>
+            <div class="diagram-item"><span class="diagram-key">メガホン ━●━</span><small>4番目のトラックの音量を5段階で調整</small></div>
+            <div class="diagram-item"><span class="diagram-key">ピッチ表示 / ▲ / ▼</span><small>4番目の各ステップを半音上げる・下げる</small></div>
+          </div>
+        </figure>
         <ol>
           <li>4つのトラックから1つ選び、「録音」をタップします。初回はマイクの使用を許可してください。録音は最長4秒で、「録音停止」で早めに止められます。</li>
           <li>手持ちの音は「音声を読み込む」から選べます。上限は30秒、20 MBです。</li>
@@ -76,6 +125,17 @@
 
       <section id="export">
         <h2>音声を書き出す</h2>
+        <figure class="diagram">
+          <figcaption>書き出し欄</figcaption>
+          <div class="diagram-grid">
+            <div class="diagram-item"><span class="diagram-key">1ループ ▾</span><small>書き出す長さを1〜8ループから選ぶ</small></div>
+            <div class="diagram-item"><span class="diagram-key">まとめてAACで書き出す</span><small>ドラムとサンプルをAAC（.m4a）へ書き出す</small></div>
+            <div class="diagram-item"><span class="diagram-key">まとめてWAVで書き出す</span><small>ドラムとサンプルをWAVへ書き出す</small></div>
+            <div class="diagram-item"><span class="diagram-key">マニュアル</span><small>このページを開く</small></div>
+            <div class="diagram-item"><span class="diagram-key">中止</span><small>進行中の書き出しを取り消す</small></div>
+            <div class="diagram-item"><span class="diagram-key">音声ファイルを保存</span><small>書き出しが終わったファイルを保存</small></div>
+          </div>
+        </figure>
         <ol>
           <li>どちらかのタブで「書き出す長さ」を1〜8ループから選びます。長さは開いているタブを基準にします。Syncがオフのときは、各トラック群がそれぞれのテンポで鳴ります。</li>
           <li>「まとめてAACで書き出す」か「まとめてWAVで書き出す」をタップします。ドラムとサンプルを1ファイルにまとめます。</li>
