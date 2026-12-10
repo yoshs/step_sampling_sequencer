@@ -75,6 +75,12 @@ if (Number.isInteger(savedSampler?.tempo) &&
     savedSampler.tempo >= Number(samplerTempoInput.min) && savedSampler.tempo <= Number(samplerTempoInput.max)) {
   samplerTempo = savedSampler.tempo;
 }
+function readSwing(value) {
+  return Number.isInteger(value) && value >= 50 && value <= 75 ? value : 50;
+}
+let drumSwing = readSwing(saved?.swing);
+let samplerSwing = readSwing(savedSampler?.swing);
+
 const samplerTracks = Array.from({ length: 4 }, (_, track) => ({
   key: `sampler-${track + 1}`,
   name: `サンプル ${track + 1}`,
@@ -377,7 +383,7 @@ function clearSteps(buttons, persist) {
 
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ pattern, tempo: drumTempo, pitches, durations, squareVolume, tomTuning: tomTuning.key }));
+    localStorage.setItem(storageKey, JSON.stringify({ pattern, tempo: drumTempo, swing: drumSwing, pitches, durations, squareVolume, tomTuning: tomTuning.key }));
   } catch {
     // Editing and playback still work without persistence.
   }
@@ -386,6 +392,7 @@ function saveSampler() {
   try {
     localStorage.setItem(samplerStorageKey, JSON.stringify({
       tempo: samplerTempo,
+      swing: samplerSwing,
       sampleVolume,
       pattern: samplerTracks.map(slot => slot.steps),
       trim: samplerTracks.map(slot => slot.trim),
@@ -530,6 +537,10 @@ function stepDuration(bpm) {
   return 60 / bpm / 4;
 }
 
+function swungStepDuration(base, swing, step) {
+  return 2 * base * (step % 2 === 0 ? swing : 100 - swing) / 100;
+}
+
 function scheduleHits(hits, time, stepLength, trigger, end = Infinity) {
   for (let hit = 0; hit < hits; hit += 1) {
     const hitTime = time + hit * stepLength / hits;
@@ -541,6 +552,7 @@ function scheduleHits(hits, time, stepLength, trigger, end = Infinity) {
 const sourceTransport = {
   button: playButton, status, pads, playhead: -1, upcoming: [],
   bpm: () => drumTempo,
+  swing: () => drumSwing,
   trigger(step, time, output, stepLength) {
     instruments.forEach((instrument, track) => {
       scheduleHits(pattern[track][step], time, stepLength, hitTime => {
@@ -554,6 +566,7 @@ const samplerTransport = {
   status: document.querySelector('#sampler-audio-status'),
   pads: samplerPads, playhead: -1, upcoming: [],
   bpm: () => samplerTempo,
+  swing: () => samplerSwing,
   trigger(step, time, output, stepLength) {
     samplerTracks.forEach((slot, track) => {
       if (!slot.sample) return;
@@ -595,18 +608,23 @@ async function previewSampler(slot, track) {
 
 function schedule() {
   const now = audio.currentTime;
-  const syncStepLength = syncLeader ? stepDuration(syncLeader.bpm()) : 0;
   for (const transport of transports) {
     if (!transport.output) continue;
-    const stepLength = syncStepLength || stepDuration(transport.bpm());
+    const timing = syncLeader ?? transport;
+    const base = stepDuration(timing.bpm());
+    const swing = timing.swing();
     if (transport.nextTime < now) {
-      const missed = Math.ceil((now - transport.nextTime) / stepLength);
-      transport.nextTime += missed * stepLength;
-      transport.nextStep = (transport.nextStep + missed) % stepCount;
+      // A pair always lasts two straight steps, regardless of swing.
+      const missedPairs = Math.floor((now - transport.nextTime) / (2 * base));
+      transport.nextTime += missedPairs * 2 * base;
+      transport.nextStep = (transport.nextStep + missedPairs * 2) % stepCount;
     }
     while (transport.nextTime < now + .09) {
-      transport.trigger(transport.nextStep, transport.nextTime, transport.output, stepLength);
-      transport.upcoming.push({ time: transport.nextTime, step: transport.nextStep });
+      const stepLength = swungStepDuration(base, swing, transport.nextStep);
+      if (transport.nextTime >= now) {
+        transport.trigger(transport.nextStep, transport.nextTime, transport.output, stepLength);
+        transport.upcoming.push({ time: transport.nextTime, step: transport.nextStep });
+      }
       transport.nextTime += stepLength;
       transport.nextStep = (transport.nextStep + 1) % stepCount;
     }
@@ -688,27 +706,47 @@ for (const transport of transports) {
   });
 }
 
-function renderTempos() {
-  const render = (transport, input, output) => {
-    const bpm = (syncLeader ?? transport).bpm();
-    input.value = bpm;
-    input.disabled = Boolean(syncLeader && syncLeader !== transport);
-    output.value = `${bpm} BPM`;
+const drumSwingInput = document.querySelector('#swing');
+const samplerSwingInput = document.querySelector('#sampler-swing');
+const drumSwingValue = document.querySelector('#swing-value');
+const samplerSwingValue = document.querySelector('#sampler-swing-value');
+
+function renderTiming() {
+  function render(transport, input, output, swingInput, swingOutput) {
+    const timing = syncLeader ?? transport;
+    const follows = timing !== transport;
+    input.value = timing.bpm();
+    input.disabled = follows;
+    output.value = `${input.value} BPM`;
     input.setAttribute('aria-valuetext', output.value);
-  };
-  render(sourceTransport, tempoInput, tempoValue);
-  render(samplerTransport, samplerTempoInput, samplerTempoValue);
+    swingInput.value = timing.swing();
+    swingInput.disabled = follows;
+    swingOutput.value = `${swingInput.value}%`;
+    swingInput.setAttribute('aria-valuetext', swingOutput.value);
+  }
+  render(sourceTransport, tempoInput, tempoValue, drumSwingInput, drumSwingValue);
+  render(samplerTransport, samplerTempoInput, samplerTempoValue, samplerSwingInput, samplerSwingValue);
 }
 
-renderTempos();
+renderTiming();
 tempoInput.addEventListener('input', () => {
   drumTempo = Number(tempoInput.value);
-  renderTempos();
+  renderTiming();
   save();
 });
 samplerTempoInput.addEventListener('input', () => {
   samplerTempo = Number(samplerTempoInput.value);
-  renderTempos();
+  renderTiming();
+  saveSampler();
+});
+drumSwingInput.addEventListener('input', () => {
+  drumSwing = drumSwingInput.valueAsNumber;
+  renderTiming();
+  save();
+});
+samplerSwingInput.addEventListener('input', () => {
+  samplerSwing = samplerSwingInput.valueAsNumber;
+  renderTiming();
   saveSampler();
 });
 
@@ -718,7 +756,7 @@ for (const button of syncButtons) {
     const transport = button.closest('#sampler-panel') ? samplerTransport : sourceTransport;
     syncLeader = syncLeader ? undefined : transport;
     syncButtons.forEach(control => control.setAttribute('aria-pressed', Boolean(syncLeader)));
-    renderTempos();
+    renderTiming();
     if (syncLeader && transports.some(transport => transport.output)) {
       stopTransports();
       startTransports(transports);
@@ -858,24 +896,24 @@ function scheduleExportAudio(job, start, end) {
   job.output.gain.setValueAtTime(.42, end - .012);
   job.output.gain.linearRampToValueAtTime(0, end);
 
-  const eachStep = (bpm, trigger) => {
-    const interval = stepDuration(bpm);
-    const count = Math.ceil(exportDuration(job) / interval - 1e-9);
-    for (let index = 0; index < count; index += 1) {
-      const time = start + index * interval;
-      if (time >= end) break;
-      trigger(index % stepCount, time, interval);
+  const eachStep = (bpm, swing, trigger) => {
+    const base = stepDuration(bpm);
+    const delay = swungStepDuration(base, swing, 0) - base;
+    for (let index = 0; ; index += 1) {
+      const time = start + index * base + (index % 2 ? delay : 0);
+      if (time >= end - 1e-9) break;
+      trigger(index % stepCount, time, swungStepDuration(base, swing, index));
     }
   };
 
-  eachStep(job.drumBpm, (step, time, interval) => {
+  eachStep(job.drumBpm, job.drumSwing, (step, time, interval) => {
     instruments.forEach((instrument, track) => {
       scheduleHits(job.pattern[track][step], time, interval, hitTime => {
         strike(instrument, hitTime, job.pitches[step], job.durations[track], job.output, job.tuning, job.squareVolume);
       }, end);
     });
   });
-  eachStep(job.sampleBpm, (step, time, interval) => {
+  eachStep(job.sampleBpm, job.sampleSwing, (step, time, interval) => {
     job.samples.forEach(({ sample, trim, steps, gain }, track) => {
       if (!sample) return;
       const note = track === job.samples.length - 1 ? job.samplePitches[step] : 0;
@@ -909,6 +947,8 @@ function snapshotExport() {
   const sampleBpm = (syncLeader ?? samplerTransport).bpm();
   return {
     drumBpm, sampleBpm,
+    drumSwing: (syncLeader ?? sourceTransport).swing(),
+    sampleSwing: (syncLeader ?? samplerTransport).swing(),
     bpm: exportPanel.parentElement.id === 'sampler-panel' ? sampleBpm : drumBpm,
     loops: Number(exportLoops.value),
     pattern: pattern.map(row => [...row]),
