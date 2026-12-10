@@ -159,13 +159,17 @@ output { font-family: ui-monospace, monospace; font-weight: 800; }
 }
 .square-volume {
   display: inline-flex;
+  flex: 1 0 8rem;
+  max-width: 12rem;
   align-items: center;
   gap: .3rem;
   font-size: .75rem;
   font-weight: 700;
 }
 .square-volume input {
-  width: clamp(2.7rem, 11vw, 4.25rem);
+  flex: 1;
+  min-width: 0;
+  width: 100%;
   min-height: 44px;
   margin: 0;
 }
