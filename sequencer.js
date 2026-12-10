@@ -483,7 +483,7 @@ function strike(instrument, time, note, duration, output, tuning = tomTuning) {
 }
 
 function stepDuration(bpm) {
-  return 60 / bpm / 2;
+  return 60 / bpm / 4;
 }
 
 function scheduleHits(hits, time, stepLength, trigger, end = Infinity) {
