@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eee2cf">
   <title>ステップシーケンサー</title>
   <link rel="stylesheet" href="style.css?v=swing-wide">
-  <script src="sequencer.js?v=sync-off" defer></script>
+  <script src="sequencer.js?v=export-scope" defer></script>
 </head>
 <body>
   <main class="instrument">
@@ -36,8 +36,13 @@
       <div class="actions">
         <button type="button" id="clear">全ステップを消す</button>
       </div>
-      <section class="export-panel" aria-label="ドラム音源とサンプリングをまとめて書き出す">
+      <section class="export-panel" aria-label="音声の書き出し">
         <div class="export-controls">
+          <label for="export-scope">書き出す音</label>
+          <select id="export-scope">
+            <option value="mix">まとめて</option>
+            <option value="tab">このタブだけ</option>
+          </select>
           <label for="export-loops">書き出す長さ</label>
           <select id="export-loops">
             <option value="1">1ループ</option>
@@ -49,9 +54,9 @@
             <option value="7">7ループ</option>
             <option value="8">8ループ</option>
           </select>
-          <button type="button" id="export-aac">まとめてAACで書き出す</button>
-          <button type="button" id="export-wav">まとめてWAVで書き出す</button>
-          <a href="manual.html?v=sync-off" style="display: inline-flex; align-items: center; min-height: 44px; padding-inline: .35rem; color: #19476c;">マニュアル</a>
+          <button type="button" id="export-aac">AACで書き出す</button>
+          <button type="button" id="export-wav">WAVで書き出す</button>
+          <a href="manual.html?v=export-scope" style="display: inline-flex; align-items: center; min-height: 44px; padding-inline: .35rem; color: #19476c;">マニュアル</a>
         </div>
         <progress id="export-progress" aria-label="書き出しの進捗" max="1" value="0" hidden></progress>
         <p id="export-status" role="status" hidden></p>
