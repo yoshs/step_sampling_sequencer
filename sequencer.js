@@ -413,10 +413,10 @@ let limiter;
 let previewGain;
 let noise;
 
-function createNoiseBuffer() {
+function createNoiseBuffer(context = audio) {
   const longestDecay = Math.max(...instruments.filter(instrument => instrument.filter).map(instrument => instrument.decay));
   const maxMultiplier = durationOptions.at(-1).multiplier;
-  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * longestDecay * maxMultiplier), audio.sampleRate);
+  const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * longestDecay * maxMultiplier), context.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let index = 0; index < samples.length; index += 1) {
     samples[index] = Math.random() * 2 - 1;
@@ -442,7 +442,7 @@ async function prepareAudio() {
 }
 
 function createOutput(destination = limiter) {
-  const output = audio.createGain();
+  const output = destination.context.createGain();
   output.gain.value = .42;
   output.connect(destination);
   return output;
@@ -464,10 +464,10 @@ async function previewInstrument(instrument, track, tuning) {
 
 function playSample(entry, time, note, output, trim, gain, end) {
   if (!entry) return;
-  const source = audio.createBufferSource();
+  const source = output.context.createBufferSource();
   source.buffer = entry.buffer;
   source.playbackRate.setValueAtTime(2 ** (note / 12), time);
-  const level = audio.createGain();
+  const level = output.context.createGain();
   level.gain.value = entry.normalizationGain * gain;
   source.connect(level).connect(output);
   source.onended = () => {
@@ -479,7 +479,7 @@ function playSample(entry, time, note, output, trim, gain, end) {
 }
 
 function strike(instrument, time, note, duration, output, tuning = tomTuning, volume = squareVolume) {
-  const envelope = audio.createGain();
+  const envelope = output.context.createGain();
   const end = time + instrument.decay * duration;
   envelope.gain.setValueAtTime(.0001, time);
   const level = instrument.icon === 'square' ? instrument.level * volumeLevels[volume - 1] : instrument.level;
@@ -490,9 +490,9 @@ function strike(instrument, time, note, duration, output, tuning = tomTuning, vo
   const sources = [];
   let filter;
   if (instrument.filter) {
-    const source = audio.createBufferSource();
+    const source = output.context.createBufferSource();
     source.buffer = noise;
-    filter = audio.createBiquadFilter();
+    filter = output.context.createBiquadFilter();
     filter.type = 'highpass';
     filter.frequency.value = instrument.filter;
     source.connect(filter).connect(envelope);
@@ -501,14 +501,14 @@ function strike(instrument, time, note, duration, output, tuning = tomTuning, vo
     const tuningRatio = instrument.tunable ? 2 ** (tuning.semitones / 12) : 1;
     const pitch = instrument.variablePitch ? 440 * 2 ** ((note - 69) / 12) : instrument.pitch * tuningRatio;
     if (instrument.bandpass) {
-      filter = audio.createBiquadFilter();
+      filter = output.context.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.value = instrument.bandpass;
       filter.Q.value = 1.6;
       filter.connect(envelope);
     }
     for (const frequency of instrument.frequencies ?? [pitch]) {
-      const source = audio.createOscillator();
+      const source = output.context.createOscillator();
       source.type = instrument.wave ?? 'sine';
       source.frequency.setValueAtTime(frequency, time);
       if (instrument.endPitch) {
@@ -804,7 +804,7 @@ const downloadLink = document.querySelector('#export-download');
 const aacMp4 = 'audio/mp4;codecs=mp4a.40.2';
 let recording;
 let downloadUrl;
-let wavProcessorReady;
+
 
 function reportExport(message) {
   exportStatus.textContent = message;
@@ -821,20 +821,75 @@ function resetExportControls() {
   exportProgress.hidden = true;
 }
 
+function startExport(button) {
+  const job = snapshotExport();
+  recording = job;
+  lockExportControls();
+  button.textContent = '中止';
+  button.disabled = false;
+  reportExport('書き出しを準備しています…');
+  job.timeout = setTimeout(() => stopRecording(job, '書き出しを開始できませんでした。もう一度お試しください。'), 8000);
+  return job;
+}
+
+async function prepareExportAudio(job) {
+  if (document.hidden) throw new Error('Page hidden');
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  const context = new AudioContextClass();
+  job.context = context;
+  if (context.state !== 'running') await context.resume();
+  if (context.state !== 'running' || document.hidden) throw new Error('Export audio unavailable');
+  noise ??= createNoiseBuffer(context);
+  return context;
+}
+
+async function settleExport(job) {
+  if (recording !== job || job.cleaning) return;
+  job.cleaning = true;
+  clearTimeout(job.timeout);
+  clearInterval(job.timer);
+  try {
+    job.capture?.port.close();
+    job.capture?.disconnect();
+    job.output?.disconnect();
+    job.compressor?.disconnect();
+    job.destination?.stream.getTracks().forEach(track => track.stop());
+  } finally {
+    try {
+      if (job.context && job.context.state !== 'closed') await job.context.close().catch(() => {});
+    } finally {
+      recording = undefined;
+      resetExportControls();
+      if (audio && audio.state !== 'running' && transports.some(transport => transport.output)) {
+        audio.resume().catch(() => {});
+      }
+    }
+  }
+}
+
 function stopRecording(job, message) {
-  if (recording !== job || job.ending) return;
+  if (recording !== job || job.ending || job.cleaning) return;
+  clearTimeout(job.timeout);
   clearInterval(job.timer);
   job.ending = true;
   job.cancelled = Boolean(message);
   exportButton.disabled = true;
   exportWavButton.disabled = true;
-  if (message) reportExport(message);
-  else reportExport('ファイルを準備しています…');
+  reportExport(message || 'ファイルを準備しています…');
 
-  if (job.format === 'wav') {
-    finishWav(job);
-  } else if (job.recorder.state !== 'inactive') {
-    job.recorder.stop();
+  if (!job.recorder) {
+    settleExport(job);
+    return;
+  }
+  job.timeout = setTimeout(() => {
+    if (!job.cancelled) reportExport('録音結果を受け取れませんでした。もう一度お試しください。');
+    settleExport(job);
+  }, 2000);
+  try {
+    if (job.recorder.state !== 'inactive') job.recorder.stop();
+  } catch {
+    if (!job.cancelled) reportExport('録音を終了できませんでした。もう一度お試しください。');
+    settleExport(job);
   }
 }
 
@@ -870,10 +925,9 @@ async function containsAac(blob) {
 }
 
 async function finishRecording(job) {
+  if (recording !== job || job.cleaning) return;
+  clearTimeout(job.timeout);
   clearInterval(job.timer);
-  job.output.disconnect();
-  job.destination.stream.getTracks().forEach(track => track.stop());
-  if (recording !== job) return;
 
   try {
     if (job.cancelled) return;
@@ -891,8 +945,7 @@ async function finishRecording(job) {
   } catch {
     reportExport('音声ファイルの準備に失敗しました。');
   } finally {
-    recording = undefined;
-    resetExportControls();
+    await settleExport(job);
   }
 }
 
@@ -940,13 +993,16 @@ function monitorExport(job, start, end, onEnd) {
   exportProgress.value = 0;
   exportProgress.hidden = false;
   reportExport(`${job.loops}ループを書き出しています…`);
+  clearTimeout(job.timeout);
+  const deadline = performance.now() + (end - start) * 1000 + 3000;
   job.timer = setInterval(() => {
-    if (audio.state !== 'running') {
+    const context = job.context;
+    if (context.state !== 'running' || performance.now() > deadline) {
       stopRecording(job, '音声が中断されたため、書き出しを中止しました。');
       return;
     }
-    exportProgress.value = Math.max(0, Math.min(1, (audio.currentTime - start) / (end - start)));
-    if (audio.currentTime >= end) onEnd();
+    exportProgress.value = Math.max(0, Math.min(1, (context.currentTime - start) / (end - start)));
+    if (context.currentTime >= end) onEnd();
   }, 25);
 }
 
@@ -998,49 +1054,40 @@ exportButton.addEventListener('click', async () => {
     return;
   }
 
-  lockExportControls();
   const Recorder = window.MediaRecorder;
   const mimeType = [aacMp4, 'audio/mp4'].find(type => Recorder?.isTypeSupported?.(type));
   if (!mimeType) {
     reportExport('このブラウザーではAACで書き出せません。');
-    resetExportControls();
     return;
   }
 
-  const snapshot = snapshotExport();
-  let job;
-  let destination;
-  let output;
-
+  const job = startExport(exportButton);
   try {
-    reportExport('書き出しを準備しています…');
-    await prepareAudio();
-    if (document.hidden) throw new Error('Page hidden');
-    destination = audio.createMediaStreamDestination();
-    const compressor = audio.createDynamicsCompressor();
-    compressor.connect(destination);
-    output = createOutput(compressor);
-    const recorder = new Recorder(destination.stream, { mimeType, audioBitsPerSecond: 128000 });
-    job = {
-      ...snapshot, recorder, destination, output, chunks: [], checkCodec: mimeType !== aacMp4
-    };
-    recording = job;
+    const context = await prepareExportAudio(job);
+    if (recording !== job || job.ending) return;
+    job.destination = context.createMediaStreamDestination();
+    job.compressor = context.createDynamicsCompressor();
+    job.compressor.connect(job.destination);
+    job.output = createOutput(job.compressor);
+    job.recorder = new Recorder(job.destination.stream, { mimeType, audioBitsPerSecond: 128000 });
+    job.chunks = [];
+    job.checkCodec = mimeType !== aacMp4;
 
-    recorder.addEventListener('dataavailable', event => {
+    job.recorder.addEventListener('dataavailable', event => {
       if (event.data.size) job.chunks.push(event.data);
     });
-    recorder.addEventListener('error', () => {
+    job.recorder.addEventListener('error', () => {
       stopRecording(job, 'AACの録音中にエラーが起きました。');
     });
-    recorder.addEventListener('stop', () => finishRecording(job), { once: true });
-    recorder.addEventListener('start', () => {
+    job.recorder.addEventListener('stop', () => finishRecording(job), { once: true });
+    job.recorder.addEventListener('start', () => {
       if (recording !== job || job.ending) return;
       try {
         if (document.hidden) {
           stopRecording(job, '画面を離れたため、書き出しを中止しました。');
           return;
         }
-        const start = audio.currentTime + .035;
+        const start = context.currentTime + .035;
         const end = start + exportDuration(job);
         scheduleExportAudio(job, start, end);
         monitorExport(job, start, end, () => stopRecording(job));
@@ -1048,20 +1095,9 @@ exportButton.addEventListener('click', async () => {
         stopRecording(job, '録音用のループを準備できませんでした。');
       }
     }, { once: true });
-    recorder.start();
-    exportButton.textContent = '中止';
-    exportButton.disabled = false;
+    job.recorder.start();
   } catch {
-    const message = 'AACの録音を開始できませんでした。';
-    if (job?.recorder.state === 'recording') {
-      stopRecording(job, message);
-      return;
-    }
-    output?.disconnect();
-    destination?.stream.getTracks().forEach(track => track.stop());
-    recording = undefined;
-    reportExport(message);
-    resetExportControls();
+    stopRecording(job, 'AACの録音を開始できませんでした。');
   }
 });
 
@@ -1089,21 +1125,13 @@ function wavBlob(pcm, sampleRate) {
 }
 
 function finishWav(job, pcm) {
-  if (recording !== job) return;
-  clearInterval(job.timer);
-  job.output?.disconnect();
-  job.compressor?.disconnect();
-  if (job.capture) {
-    job.capture.port.close();
-    job.capture.disconnect();
-  }
+  if (recording !== job || job.ending || job.cleaning) return;
   try {
-    if (pcm) saveExportFile(wavBlob(pcm, audio.sampleRate), job, 'wav');
+    saveExportFile(wavBlob(pcm, job.context.sampleRate), job, 'wav');
   } catch {
     reportExport('WAVファイルを作成できませんでした。');
   } finally {
-    recording = undefined;
-    resetExportControls();
+    settleExport(job);
   }
 }
 
@@ -1113,47 +1141,37 @@ exportWavButton.addEventListener('click', async () => {
     return;
   }
 
-  lockExportControls();
-  const job = { ...snapshotExport(), format: 'wav' };
-  recording = job;
-  reportExport('書き出しを準備しています…');
+  const job = startExport(exportWavButton);
   try {
-    await prepareAudio();
-    if (recording !== job) return;
-    if (!audio.audioWorklet || !window.AudioWorkletNode) {
+    const context = await prepareExportAudio(job);
+    if (recording !== job || job.ending) return;
+    if (!context.audioWorklet || !window.AudioWorkletNode) {
       stopRecording(job, 'このブラウザーではWAVで書き出せません。');
       return;
     }
-    wavProcessorReady ??= audio.audioWorklet.addModule('wav-recorder.js').catch(error => {
-      wavProcessorReady = undefined;
-      throw error;
-    });
-    await wavProcessorReady;
-    if (recording !== job) return;
+    await context.audioWorklet.addModule('wav-recorder.js');
+    if (recording !== job || job.ending) return;
     if (document.hidden) throw new Error('Page hidden');
 
-    const sampleRate = audio.sampleRate;
-    const startFrame = Math.ceil((audio.currentTime + .075) * sampleRate);
+    const sampleRate = context.sampleRate;
+    const startFrame = Math.ceil((context.currentTime + .075) * sampleRate);
     const frameCount = Math.round(exportDuration(job) * sampleRate);
     const start = startFrame / sampleRate;
     const end = (startFrame + frameCount) / sampleRate;
-    job.capture = new window.AudioWorkletNode(audio, 'wav-recorder', {
+    job.capture = new window.AudioWorkletNode(context, 'wav-recorder', {
       channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [2],
       processorOptions: { startFrame, frameCount }
     });
     job.capture.port.onmessage = event => finishWav(job, event.data);
     job.capture.onprocessorerror = () => stopRecording(job, 'WAVの録音中にエラーが起きました。');
-    // The processor outputs silence, while its input contains the exported mix.
-    job.capture.connect(audio.destination);
-    job.compressor = audio.createDynamicsCompressor();
+    job.capture.connect(context.destination);
+    job.compressor = context.createDynamicsCompressor();
     job.compressor.connect(job.capture);
     job.output = createOutput(job.compressor);
     scheduleExportAudio(job, start, end);
 
-    exportWavButton.textContent = '中止';
-    exportWavButton.disabled = false;
     monitorExport(job, start, end, () => {
-      if (audio.currentTime > end + 1) stopRecording(job, 'WAVの録音結果を受け取れませんでした。');
+      if (context.currentTime > end + 1) stopRecording(job, 'WAVの録音結果を受け取れませんでした。');
     });
   } catch {
     stopRecording(job, 'WAVの録音を開始できませんでした。HTTPSまたはlocalhostで開いてください。');
