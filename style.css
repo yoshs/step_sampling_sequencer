@@ -112,7 +112,7 @@ output { font-family: ui-monospace, monospace; font-weight: 800; }
 .swing {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 24px 3ch;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
   align-items: center;
   gap: .3rem;
 }
@@ -126,7 +126,7 @@ output { font-family: ui-monospace, monospace; font-weight: 800; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.swing output { padding: 0; border: 0; background: transparent; }
+.swing output { display: none; }
 .track-list { display: grid; gap: .32rem; }
 .track {
   --accent: #a64035;
