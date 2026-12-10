@@ -57,13 +57,14 @@
         <h2>基本操作</h2>
         <figure class="diagram">
           <figcaption>画面上部とステップ列</figcaption>
-          <iframe class="ui-preview" src="./?manual-view=play&amp;v=actual-ui" title="画面上部とキックのステップ列" loading="lazy" tabindex="-1" inert></iframe>
+          <iframe class="ui-preview" src="./?manual-view=play&amp;v=swing" title="画面上部とキックのステップ列" loading="lazy" tabindex="-1" inert></iframe>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">ドラム音源</span><small>6つのドラム・シンセ音の画面を開く</small></div>
             <div class="diagram-item"><span class="diagram-key">サンプリング</span><small>4つのサンプルトラックの画面を開く</small></div>
             <div class="diagram-item"><span class="diagram-key">▶ PLAY / ■ STOP</span><small>ループを開始・停止</small></div>
             <div class="diagram-item"><span class="diagram-key">Sync</span><small>押した側のテンポに両方をそろえる</small></div>
             <div class="diagram-item"><span class="diagram-key">テンポ ━●━</span><small>30〜208 BPMの範囲で調整</small></div>
+            <div class="diagram-item"><span class="diagram-key">スイング ━●━</span><small>歩く人側の50%で均等。踊る人側に寄せると偶数のステップが遅れる</small></div>
             <div class="diagram-item"><span class="diagram-key">全ステップを消す</span><small>開いているタブの全ステップをオフ</small></div>
           </div>
           <div class="diagram-item diagram-row">
@@ -85,7 +86,7 @@
         <h2>ドラム音源</h2>
         <figure class="diagram">
           <figcaption>ドラムのトラック列</figcaption>
-          <iframe class="ui-preview" src="./?manual-view=drums&amp;v=actual-ui" title="タムと矩形波の操作欄" loading="lazy" tabindex="-1" inert></iframe>
+          <iframe class="ui-preview" src="./?manual-view=drums&amp;v=swing" title="タムと矩形波の操作欄" loading="lazy" tabindex="-1" inert></iframe>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">楽器のピクトグラム</span><small>タップして試聴。タムの大小は音程の選択も兼ねる</small></div>
             <div class="diagram-item"><span class="diagram-key">■　▬　━　━━</span><small>左から音価を1/2、1、2、4倍にする</small></div>
@@ -104,7 +105,7 @@
         <h2>サンプリング</h2>
         <figure class="diagram">
           <figcaption>サンプルトラックの操作欄</figcaption>
-          <iframe class="ui-preview" src="./?manual-view=samples&amp;v=actual-ui" title="サンプル4の操作欄" loading="lazy" tabindex="-1" inert></iframe>
+          <iframe class="ui-preview" src="./?manual-view=samples&amp;v=swing" title="サンプル4の操作欄" loading="lazy" tabindex="-1" inert></iframe>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">波形のピクトグラム</span><small>読み込んだ音を試聴</small></div>
             <div class="diagram-item"><span class="diagram-key">● 録音 / ■ 録音停止</span><small>マイク録音を開始・停止（最長4秒）</small></div>
@@ -125,14 +126,14 @@
 
       <section id="sync">
         <h2>ドラムとサンプルを同期する</h2>
-        <p>通常は2つのシーケンサーが別々のテンポで動きます。同じテンポで鳴らすには、基準にしたいタブを開き、PLAYの横のSyncをオンにします。そのタブのBPMにそろい、PLAYで両方がステップ1から始まり、STOPで両方が止まります。Syncを解除すると各タブのテンポに戻ります。</p>
+        <p>通常は2つのシーケンサーが別々のテンポで動きます。同じテンポで鳴らすには、基準にしたいタブを開き、PLAYの横のSyncをオンにします。そのタブのBPMとスイングにそろい、PLAYで両方がステップ1から始まり、STOPで両方が止まります。Syncを解除すると各タブのテンポとスイングに戻ります。</p>
       </section>
 
       <section id="export">
         <h2>音声を書き出す</h2>
         <figure class="diagram">
           <figcaption>書き出し欄</figcaption>
-          <iframe class="ui-preview" src="./?manual-view=export&amp;v=actual-ui" title="実際の書き出し欄" loading="lazy" tabindex="-1" inert></iframe>
+          <iframe class="ui-preview" src="./?manual-view=export&amp;v=swing" title="実際の書き出し欄" loading="lazy" tabindex="-1" inert></iframe>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">1ループ ▾</span><small>書き出す長さを1〜8ループから選ぶ</small></div>
             <div class="diagram-item"><span class="diagram-key">まとめてAACで書き出す</span><small>ドラムとサンプルをAAC（.m4a）へ書き出す</small></div>
