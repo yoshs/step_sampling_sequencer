@@ -333,7 +333,8 @@ output { font-family: ui-monospace, monospace; font-weight: 800; }
   border-radius: .45rem;
   background: #d9dfd9;
 }
-.export-controls {
+.export-controls { display: grid; gap: .45rem; }
+.export-row {
   display: flex;
   flex-wrap: wrap;
   gap: .4rem .55rem;
