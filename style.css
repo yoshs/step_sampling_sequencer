@@ -157,6 +157,18 @@ output { font-family: ui-monospace, monospace; font-weight: 800; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.square-volume {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .75rem;
+  font-weight: 700;
+}
+.square-volume input {
+  width: clamp(2.7rem, 11vw, 4.25rem);
+  min-height: 44px;
+  margin: 0;
+}
 .duration-control {
   display: inline-grid;
   grid-template-columns: repeat(4, 34px);
