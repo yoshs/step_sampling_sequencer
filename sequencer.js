@@ -147,7 +147,11 @@ function createTomTuning(instrument, track, icon) {
 function createSquareVolume() {
   const label = document.createElement('label');
   label.className = 'square-volume';
-  label.textContent = '音量';
+  label.insertAdjacentHTML('afterbegin', `
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+      fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10h5l9-4v12l-9-4H3zM6 14l2 5h3l-2-5m11-4 2-1m-2 5 2 1"/>
+    </svg>`);
   const slider = document.createElement('input');
   slider.type = 'range';
   slider.min = 1;
