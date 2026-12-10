@@ -40,9 +40,11 @@ try {
 } catch {
   // Storage may be unavailable in restricted browsing environments.
 }
-const squareVolumeLevels = [.2, .35, .55, .75, 1];
-let squareVolume = Number.isInteger(saved?.squareVolume) && saved.squareVolume >= 1 &&
-  saved.squareVolume <= squareVolumeLevels.length ? saved.squareVolume : 3;
+const volumeLevels = [.2, .35, .55, .75, 1];
+function readVolume(value, fallback) {
+  return Number.isInteger(value) && value >= 1 && value <= volumeLevels.length ? value : fallback;
+}
+let squareVolume = readVolume(saved?.squareVolume, 3);
 
 const pattern = instruments.map((_, track) => Array.from({ length: stepCount }, (_, step) => {
   const value = saved?.pattern?.[track]?.[step];
@@ -60,6 +62,7 @@ try {
 } catch {
   // Editing works without browser persistence.
 }
+let sampleVolume = readVolume(savedSampler?.sampleVolume, volumeLevels.length);
 const samplerTempoInput = document.querySelector('#sampler-tempo');
 const samplerTempoValue = document.querySelector('#sampler-tempo-value');
 let samplerTempo = Number(samplerTempoInput.value);
@@ -144,9 +147,9 @@ function createTomTuning(instrument, track, icon) {
   return group;
 }
 
-function createSquareVolume() {
+function createVolumeSlider(name, value, onChange) {
   const label = document.createElement('label');
-  label.className = 'square-volume';
+  label.className = 'track-volume';
   label.insertAdjacentHTML('afterbegin', `
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
       fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -155,14 +158,11 @@ function createSquareVolume() {
   const slider = document.createElement('input');
   slider.type = 'range';
   slider.min = 1;
-  slider.max = squareVolumeLevels.length;
+  slider.max = volumeLevels.length;
   slider.step = 1;
-  slider.value = squareVolume;
-  slider.setAttribute('aria-label', '矩形波の音量');
-  slider.addEventListener('input', () => {
-    squareVolume = slider.valueAsNumber;
-    save();
-  });
+  slider.value = value;
+  slider.setAttribute('aria-label', `${name}の音量`);
+  slider.addEventListener('input', () => onChange(slider.valueAsNumber));
   label.append(slider);
   return label;
 }
@@ -303,7 +303,12 @@ const pads = instruments.map((instrument, track) => {
   const heading = document.createElement('div');
   heading.className = 'track-heading';
   heading.append(name);
-  if (instrument.icon === 'square') heading.append(createSquareVolume());
+  if (instrument.icon === 'square') {
+    heading.append(createVolumeSlider(instrument.name, squareVolume, value => {
+      squareVolume = value;
+      save();
+    }));
+  }
   heading.append(createDurationControl(instrument, track));
   if (hasStepPitch) {
     const hint = document.createElement('p');
@@ -345,6 +350,10 @@ const samplerPads = samplerTracks.map((slot, track) => {
     return pad;
   });
   if (pitched) {
+    heading.append(createVolumeSlider(slot.name, sampleVolume, value => {
+      sampleVolume = value;
+      saveSampler();
+    }));
     const hint = document.createElement('p');
     hint.className = 'pitch-hint';
     hint.textContent = '▲・▼でステップごとのピッチを調整';
@@ -372,6 +381,7 @@ function saveSampler() {
   try {
     localStorage.setItem(samplerStorageKey, JSON.stringify({
       tempo: samplerTempo,
+      sampleVolume,
       pattern: samplerTracks.map(slot => slot.steps),
       trim: samplerTracks.map(slot => slot.trim),
       pitches: samplerPitches
@@ -440,13 +450,13 @@ async function previewInstrument(instrument, track, tuning) {
   }
 }
 
-function playSample(entry, time, note, output, trim, end) {
+function playSample(entry, time, note, output, trim, gain, end) {
   if (!entry) return;
   const source = audio.createBufferSource();
   source.buffer = entry.buffer;
   source.playbackRate.setValueAtTime(2 ** (note / 12), time);
   const level = audio.createGain();
-  level.gain.value = entry.normalizationGain;
+  level.gain.value = entry.normalizationGain * gain;
   source.connect(level).connect(output);
   source.onended = () => {
     source.disconnect();
@@ -460,7 +470,7 @@ function strike(instrument, time, note, duration, output, tuning = tomTuning, vo
   const envelope = audio.createGain();
   const end = time + instrument.decay * duration;
   envelope.gain.setValueAtTime(.0001, time);
-  const level = instrument.icon === 'square' ? instrument.level * squareVolumeLevels[volume - 1] : instrument.level;
+  const level = instrument.icon === 'square' ? instrument.level * volumeLevels[volume - 1] : instrument.level;
   envelope.gain.exponentialRampToValueAtTime(level, time + .003 * duration);
   envelope.gain.exponentialRampToValueAtTime(.0001, end);
   envelope.connect(output);
@@ -543,7 +553,7 @@ const samplerTransport = {
     samplerTracks.forEach((slot, track) => {
       if (!slot.sample) return;
       scheduleHits(slot.steps[step], time, stepLength, hitTime => {
-        playSample(slot.sample, hitTime, sampleNote(track, step), output, slot.trim);
+        playSample(slot.sample, hitTime, sampleNote(track, step), output, slot.trim, sampleGain(track));
       });
     });
   }
@@ -553,6 +563,10 @@ let syncLeader;
 let transportTimer;
 let transportFrame;
 let startingTransport = false;
+
+function sampleGain(track) {
+  return track === samplerTracks.length - 1 ? volumeLevels[sampleVolume - 1] : 1;
+}
 
 function sampleNote(track, step) {
   return track === samplerTracks.length - 1 ? samplerPitches[step] : 0;
@@ -568,7 +582,7 @@ async function previewSampler(slot, track) {
     if (document.hidden) return;
     previewGain ??= createOutput();
     playSample(slot.sample, audio.currentTime + .005,
-      sampleNote(track, Math.max(samplerTransport.playhead, 0)), previewGain, slot.trim);
+      sampleNote(track, Math.max(samplerTransport.playhead, 0)), previewGain, slot.trim, sampleGain(track));
   } catch {
     slot.report('試聴を開始できませんでした。');
   }
@@ -857,11 +871,11 @@ function scheduleExportAudio(job, start, end) {
     });
   });
   eachStep(job.sampleBpm, (step, time, interval) => {
-    job.samples.forEach(({ sample, trim, steps }, track) => {
+    job.samples.forEach(({ sample, trim, steps, gain }, track) => {
       if (!sample) return;
       const note = track === job.samples.length - 1 ? job.samplePitches[step] : 0;
       scheduleHits(steps[step], time, interval, hitTime => {
-        playSample(sample, hitTime, note, job.output, trim, end);
+        playSample(sample, hitTime, note, job.output, trim, gain, end);
       }, end);
     });
   });
@@ -897,7 +911,9 @@ function snapshotExport() {
     durations: [...durations],
     tuning: tomTuning,
     squareVolume,
-    samples: samplerTracks.map(({ sample, trim, steps }) => ({ sample, trim, steps: [...steps] })),
+    samples: samplerTracks.map(({ sample, trim, steps }, track) => ({
+      sample, trim, steps: [...steps], gain: sampleGain(track)
+    })),
     samplePitches: [...samplerPitches]
   };
 }
