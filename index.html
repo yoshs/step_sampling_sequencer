@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eee2cf">
   <title>ステップシーケンサー</title>
-  <link rel="stylesheet" href="style.css?v=swing-wide">
-  <script src="sequencer.js?v=export-scope" defer></script>
+  <link rel="stylesheet" href="style.css?v=export-recovery">
+  <script src="sequencer.js?v=export-recovery" defer></script>
 </head>
 <body>
   <main class="instrument">
@@ -38,25 +38,29 @@
       </div>
       <section class="export-panel" aria-label="音声の書き出し">
         <div class="export-controls">
-          <label for="export-scope">書き出す音</label>
-          <select id="export-scope">
-            <option value="mix">まとめて</option>
-            <option value="tab">このタブだけ</option>
-          </select>
-          <label for="export-loops">書き出す長さ</label>
-          <select id="export-loops">
-            <option value="1">1ループ</option>
-            <option value="2">2ループ</option>
-            <option value="3">3ループ</option>
-            <option value="4">4ループ</option>
-            <option value="5">5ループ</option>
-            <option value="6">6ループ</option>
-            <option value="7">7ループ</option>
-            <option value="8">8ループ</option>
-          </select>
-          <button type="button" id="export-aac">AACで書き出す</button>
-          <button type="button" id="export-wav">WAVで書き出す</button>
-          <a href="manual.html?v=export-scope" style="display: inline-flex; align-items: center; min-height: 44px; padding-inline: .35rem; color: #19476c;">マニュアル</a>
+          <div class="export-row">
+            <label for="export-scope">書き出す音</label>
+            <select id="export-scope">
+              <option value="mix">まとめて</option>
+              <option value="tab">このタブだけ</option>
+            </select>
+            <label for="export-loops">書き出す長さ</label>
+            <select id="export-loops">
+              <option value="1">1ループ</option>
+              <option value="2">2ループ</option>
+              <option value="3">3ループ</option>
+              <option value="4">4ループ</option>
+              <option value="5">5ループ</option>
+              <option value="6">6ループ</option>
+              <option value="7">7ループ</option>
+              <option value="8">8ループ</option>
+            </select>
+          </div>
+          <div class="export-row">
+            <button type="button" id="export-aac">AACで書き出す</button>
+            <button type="button" id="export-wav">WAVで書き出す</button>
+            <a href="manual.html?v=export-recovery" style="display: inline-flex; align-items: center; min-height: 44px; padding-inline: .35rem; color: #19476c;">マニュアル</a>
+          </div>
         </div>
         <progress id="export-progress" aria-label="書き出しの進捗" max="1" value="0" hidden></progress>
         <p id="export-status" role="status" hidden></p>
