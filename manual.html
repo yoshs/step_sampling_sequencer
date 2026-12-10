@@ -33,6 +33,14 @@
     .diagram-steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .2rem; }
     .diagram-steps span { text-align: center; border: 1px solid #756c60; border-radius: .2rem; background: #fff; }
     .diagram-steps .active { background: #286c4c; color: #fff; }
+    .ui-sketch { display: block; width: 100%; height: auto; margin: 0 0 .7rem; }
+    .ui-sketch .face { fill: #dec9a9; stroke: #97744c; }
+    .ui-sketch .key { fill: #fffaf0; stroke: #756c60; }
+    .ui-sketch .on { fill: #8fd4a6; }
+    .ui-sketch .rec { fill: #f3abab; }
+    .ui-sketch .symbol { fill: none; stroke: #29241e; stroke-width: 1.5px; }
+    .ui-sketch text { fill: #29241e; font: 700 13px system-ui, sans-serif; }
+    .ui-sketch .hint { font-size: 12px; }
   </style>
 </head>
 <body>
@@ -55,6 +63,10 @@
         <h2>基本操作</h2>
         <figure class="diagram">
           <figcaption>画面上部とステップ列</figcaption>
+          <svg class="ui-sketch" viewBox="0 0 412 180" role="img" aria-label="タブ、再生、テンポ、8つのステップの配置図">
+            <rect class="face" x="1" y="1" width="410" height="178" rx="9"/>
+            <rect class="key on" x="12" y="12" width="191" height="30" rx="5"/><text x="107.5" y="31" text-anchor="middle">ドラム音源</text><rect class="key " x="209" y="12" width="191" height="30" rx="5"/><text x="304.5" y="31" text-anchor="middle">サンプリング</text><rect class="key on" x="12" y="54" width="89" height="30" rx="5"/><text x="56.5" y="73" text-anchor="middle">▶ PLAY</text><rect class="key " x="108" y="54" width="58" height="30" rx="5"/><text x="137" y="73" text-anchor="middle">Sync</text><rect class="key " x="173" y="54" width="227" height="30" rx="5"/><text x="286.5" y="73" text-anchor="middle">テンポ ━━━●━━ 120 BPM</text><text class="hint" x="13" y="104">再生・停止　　 同期　　　速さを変える</text><rect class="key on" x="12" y="119" width="43" height="30" rx="5"/><text x="33.5" y="138" text-anchor="middle">1</text><rect class="key " x="61" y="119" width="43" height="30" rx="5"/><text x="82.5" y="138" text-anchor="middle">2</text><rect class="key on" x="110" y="119" width="43" height="30" rx="5"/><text x="131.5" y="138" text-anchor="middle">3</text><rect class="key " x="159" y="119" width="43" height="30" rx="5"/><text x="180.5" y="138" text-anchor="middle">4</text><rect class="key on" x="208" y="119" width="43" height="30" rx="5"/><text x="229.5" y="138" text-anchor="middle">5</text><rect class="key " x="257" y="119" width="43" height="30" rx="5"/><text x="278.5" y="138" text-anchor="middle">6</text><rect class="key " x="306" y="119" width="43" height="30" rx="5"/><text x="327.5" y="138" text-anchor="middle">7</text><rect class="key " x="355" y="119" width="43" height="30" rx="5"/><text x="376.5" y="138" text-anchor="middle">8</text><text class="hint" x="13" y="167">ステップをタップしてオン・オフ　／　2回でラチェット</text>
+          </svg>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">ドラム音源</span><small>6つのドラム・シンセ音の画面を開く</small></div>
             <div class="diagram-item"><span class="diagram-key">サンプリング</span><small>4つのサンプルトラックの画面を開く</small></div>
@@ -82,6 +94,10 @@
         <h2>ドラム音源</h2>
         <figure class="diagram">
           <figcaption>ドラムのトラック列</figcaption>
+          <svg class="ui-sketch" viewBox="0 0 412 171" role="img" aria-label="ドラムトラックのアイコン、音価ボタン、矩形波の音量とピッチの配置図">
+            <rect class="face" x="1" y="1" width="410" height="169" rx="9"/>
+            <rect class="key " x="12" y="12" width="75" height="30" rx="5"/><text x="49.5" y="31" text-anchor="middle">▁▔▁▔</text><path class="symbol" d="M104 26h6l8-5v15l-8-5h-6z M121 25l4-2m-4 9 4 2"/><rect class="key " x="130" y="12" width="102" height="30" rx="5"/><text x="181" y="31" text-anchor="middle">━━●━━</text><rect class="key " x="245" y="12" width="33" height="30" rx="5"/><text x="261.5" y="31" text-anchor="middle">■</text><rect class="key " x="284" y="12" width="33" height="30" rx="5"/><text x="300.5" y="31" text-anchor="middle">▬</text><rect class="key " x="323" y="12" width="33" height="30" rx="5"/><text x="339.5" y="31" text-anchor="middle">━</text><rect class="key " x="362" y="12" width="33" height="30" rx="5"/><text x="378.5" y="31" text-anchor="middle">━━</text><text class="hint" x="13" y="62">試聴　　　　矩形波の音量　　　音価  1/2・1・2・4倍</text><rect class="key " x="12" y="77" width="60" height="30" rx="5"/><text x="42" y="96" text-anchor="middle">C3</text><rect class="key " x="79" y="77" width="60" height="30" rx="5"/><text x="109" y="96" text-anchor="middle">▲</text><rect class="key " x="146" y="77" width="60" height="30" rx="5"/><text x="176" y="96" text-anchor="middle">▼</text><text class="hint" x="222" y="96">表示と半音の上下</text><rect class="key on" x="12" y="116" width="43" height="30" rx="5"/><text x="33.5" y="135" text-anchor="middle">1</text><rect class="key " x="61" y="116" width="43" height="30" rx="5"/><text x="82.5" y="135" text-anchor="middle">2</text><rect class="key " x="110" y="116" width="43" height="30" rx="5"/><text x="131.5" y="135" text-anchor="middle">3</text><rect class="key " x="159" y="116" width="43" height="30" rx="5"/><text x="180.5" y="135" text-anchor="middle">4</text><rect class="key on" x="208" y="116" width="43" height="30" rx="5"/><text x="229.5" y="135" text-anchor="middle">5</text><rect class="key " x="257" y="116" width="43" height="30" rx="5"/><text x="278.5" y="135" text-anchor="middle">6</text><rect class="key " x="306" y="116" width="43" height="30" rx="5"/><text x="327.5" y="135" text-anchor="middle">7</text><rect class="key " x="355" y="116" width="43" height="30" rx="5"/><text x="376.5" y="135" text-anchor="middle">8</text><text class="hint" x="13" y="162">ステップごとに音程を設定できます</text>
+          </svg>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">楽器のピクトグラム</span><small>タップして試聴。タムの大小は音程の選択も兼ねる</small></div>
             <div class="diagram-item"><span class="diagram-key">■　▬　━　━━</span><small>左から音価を1/2、1、2、4倍にする</small></div>
@@ -100,6 +116,10 @@
         <h2>サンプリング</h2>
         <figure class="diagram">
           <figcaption>サンプルトラックの操作欄</figcaption>
+          <svg class="ui-sketch" viewBox="0 0 412 185" role="img" aria-label="サンプル4のステップ列と録音、読み込み、ハサミの配置図">
+            <rect class="face" x="1" y="1" width="410" height="183" rx="9"/>
+            <rect class="key " x="12" y="12" width="85" height="30" rx="5"/><text x="54.5" y="31" text-anchor="middle">∿  4</text><rect class="key " x="105" y="12" width="137" height="30" rx="5"/><text x="173.5" y="31" text-anchor="middle">音量 ━●━━</text><rect class="key " x="250" y="12" width="150" height="30" rx="5"/><text x="325" y="31" text-anchor="middle">±0   ▲   ▼</text><text class="hint" x="13" y="62">波形で試聴　　音量を調整　　　各ステップのピッチ</text><rect class="key " x="12" y="75" width="43" height="30" rx="5"/><text x="33.5" y="94" text-anchor="middle">1</text><rect class="key " x="61" y="75" width="43" height="30" rx="5"/><text x="82.5" y="94" text-anchor="middle">2</text><rect class="key on" x="110" y="75" width="43" height="30" rx="5"/><text x="131.5" y="94" text-anchor="middle">3</text><rect class="key " x="159" y="75" width="43" height="30" rx="5"/><text x="180.5" y="94" text-anchor="middle">4</text><rect class="key " x="208" y="75" width="43" height="30" rx="5"/><text x="229.5" y="94" text-anchor="middle">5</text><rect class="key " x="257" y="75" width="43" height="30" rx="5"/><text x="278.5" y="94" text-anchor="middle">6</text><rect class="key on" x="306" y="75" width="43" height="30" rx="5"/><text x="327.5" y="94" text-anchor="middle">7</text><rect class="key " x="355" y="75" width="43" height="30" rx="5"/><text x="376.5" y="94" text-anchor="middle">8</text><rect class="key rec" x="12" y="118" width="82" height="30" rx="5"/><text x="53" y="137" text-anchor="middle">● 録音</text><rect class="key " x="104" y="118" width="132" height="30" rx="5"/><text x="170" y="137" text-anchor="middle">音声を読み込む</text><rect class="key " x="246" y="118" width="63" height="30" rx="5"/><text x="277.5" y="137" text-anchor="middle">✂</text><rect class="key " x="320" y="118" width="80" height="30" rx="5"/><text x="360" y="137" text-anchor="middle">クリア</text><text class="hint" x="13" y="171">マイク　　　　ファイル　　　先頭の無音　　　サンプルを外す</text>
+          </svg>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">波形のピクトグラム</span><small>読み込んだ音を試聴</small></div>
             <div class="diagram-item"><span class="diagram-key">● 録音 / ■ 録音停止</span><small>マイク録音を開始・停止（最長4秒）</small></div>
@@ -127,6 +147,10 @@
         <h2>音声を書き出す</h2>
         <figure class="diagram">
           <figcaption>書き出し欄</figcaption>
+          <svg class="ui-sketch" viewBox="0 0 412 132" role="img" aria-label="ループ数、AACとWAVの書き出し、マニュアルへのリンクの配置図">
+            <rect class="face" x="1" y="1" width="410" height="130" rx="9"/>
+            <rect class="key " x="12" y="12" width="118" height="30" rx="5"/><text x="71" y="31" text-anchor="middle">1ループ ▾</text><text class="hint" x="143" y="32">書き出す長さを選ぶ</text><rect class="key " x="12" y="53" width="143" height="30" rx="5"/><text x="83.5" y="72" text-anchor="middle">AACで書き出す</text><rect class="key " x="162" y="53" width="143" height="30" rx="5"/><text x="233.5" y="72" text-anchor="middle">WAVで書き出す</text><rect class="key " x="312" y="53" width="88" height="30" rx="5"/><text x="356" y="72" text-anchor="middle">マニュアル</text><text class="hint" x="13" y="108">両方の音を1ファイルにまとめる　　　このページを開く</text>
+          </svg>
           <div class="diagram-grid">
             <div class="diagram-item"><span class="diagram-key">1ループ ▾</span><small>書き出す長さを1〜8ループから選ぶ</small></div>
             <div class="diagram-item"><span class="diagram-key">まとめてAACで書き出す</span><small>ドラムとサンプルをAAC（.m4a）へ書き出す</small></div>
