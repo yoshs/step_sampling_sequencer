@@ -87,7 +87,9 @@ button {
   border-radius: .45rem;
 }
 .play-button {
-  min-width: 5.4rem;
+  min-width: 6.4rem;
+  min-height: 64px;
+  font-size: 1.125rem;
   padding: .4rem .65rem;
   color: #f5fff3;
   border-color: #1b4f37;
@@ -107,6 +109,24 @@ button {
 output { font-family: ui-monospace, monospace; font-weight: 800; }
 .tempo output { padding: .12rem .3rem; background: #fafbf4; border: 1px solid #89978e; border-radius: .25rem; }
 .tempo input { grid-column: 1 / -1; width: 100%; min-height: 28px; margin: 0; }
+.swing {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 24px 3ch;
+  align-items: center;
+  gap: .3rem;
+}
+.swing input { grid-column: auto; min-height: 36px; }
+.swing svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.swing output { padding: 0; border: 0; background: transparent; }
 .track-list { display: grid; gap: .32rem; }
 .track {
   --accent: #a64035;
