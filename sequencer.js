@@ -1,7 +1,7 @@
 'use strict';
 
 const instruments = [
-  { name: 'キック', icon: 'kick', pitch: 148, endPitch: 46, decay: .43, level: .85 },
+  { name: 'キック', icon: 'kick', pitch: 148, endPitch: 46, decay: .43, level: 1.2 },
   { name: 'スネア', icon: 'snare', filter: 950, decay: .17, level: .65 },
   { name: 'ハイハット', icon: 'hat', filter: 6800, decay: .075, level: .50 },
   { name: 'タム', icon: 'tom', tunable: true, pitch: 255, endPitch: 95, decay: .22, level: .52 },
