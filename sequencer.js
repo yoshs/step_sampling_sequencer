@@ -10,7 +10,7 @@ const instruments = [
   { name: 'スネア', icon: 'snare', filter: 950, decay: .17, level: .65 },
   { name: 'ハイハット', icon: 'hat', filter: 6800, decay: .075, level: .50 },
   { name: 'タム', icon: 'tom', tunable: true, pitch: 255, endPitch: 95, decay: .22, level: .52 },
-  { name: 'カウベル', icon: 'cowbell', frequencies: [540, 800], wave: 'square', bandpass: 2600, decay: .28, level: .354 },
+  { name: 'カウベル', icon: 'cowbell', frequencies: [540, 800], wave: 'square', bandpass: 2600, decay: .28, level: .397 },
   { name: '矩形波', icon: 'square', variablePitch: true, wave: 'square', decay: .20, level: .35 }
 ];
 const initialPattern = [
